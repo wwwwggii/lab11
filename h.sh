@@ -13,7 +13,11 @@ grep -q "slave1" /etc/hosts || echo "$PW" | sudo -S -p '' sh -c 'cat /tmp/hosts.
 tail -4 /etc/hosts
 
 echo "===== STEP 2 sshpass and ssh key ====="
-which sshpass >/dev/null 2>&1 || echo "$PW" | sudo -S -p '' apt-get install -y sshpass
+if ! which sshpass >/dev/null 2>&1 || [ ! -f /usr/sbin/sshd ]; then
+  echo "$PW" | sudo -S -p '' apt-get update
+  echo "$PW" | sudo -S -p '' apt-get install -y sshpass openssh-server
+  echo "$PW" | sudo -S -p '' service ssh restart
+fi
 [ -f ~/.ssh/id_rsa ] || ssh-keygen -t rsa -N "" -f ~/.ssh/id_rsa -q
 export SSHPASS=$PW
 for h in master slave1 slave2; do
