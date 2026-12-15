@@ -1,0 +1,34 @@
+set mapreduce.framework.name=local;
+set hive.exec.mode.local.auto=true;
+set hive.exec.parallel=true;
+use gmall;
+
+drop table if exists dwd_base_category1; create table dwd_base_category1 stored as parquet location '/warehouse/gmall/dwd/dwd_base_category1/' as select * from ods_base_category1 where dt='2021-01-26';
+drop table if exists dwd_base_category2; create table dwd_base_category2 stored as parquet location '/warehouse/gmall/dwd/dwd_base_category2/' as select * from ods_base_category2 where dt='2021-01-26';
+drop table if exists dwd_base_category3; create table dwd_base_category3 stored as parquet location '/warehouse/gmall/dwd/dwd_base_category3/' as select * from ods_base_category3 where dt='2021-01-26';
+drop table if exists dwd_base_dic; create table dwd_base_dic stored as parquet location '/warehouse/gmall/dwd/dwd_base_dic/' as select * from ods_base_dic where dt='2021-01-26';
+drop table if exists dwd_base_province; create table dwd_base_province stored as parquet location '/warehouse/gmall/dwd/dwd_base_province/' as select * from ods_base_province where dt='2021-01-26';
+drop table if exists dwd_base_region; create table dwd_base_region stored as parquet location '/warehouse/gmall/dwd/dwd_base_region/' as select * from ods_base_region where dt='2021-01-26';
+drop table if exists dwd_base_trademark; create table dwd_base_trademark stored as parquet location '/warehouse/gmall/dwd/dwd_base_trademark/' as select * from ods_base_trademark where dt='2021-01-26';
+drop table if exists dwd_user_info; create table dwd_user_info stored as parquet location '/warehouse/gmall/dwd/dwd_user_info/' as select * from ods_user_info where dt='2021-01-26';
+drop table if exists dwd_sku_info; create table dwd_sku_info stored as parquet location '/warehouse/gmall/dwd/dwd_sku_info/' as select * from ods_sku_info where dt='2021-01-26';
+drop table if exists dwd_spu_info; create table dwd_spu_info stored as parquet location '/warehouse/gmall/dwd/dwd_spu_info/' as select * from ods_spu_info where dt='2021-01-26';
+drop table if exists dwd_order_info; create table dwd_order_info stored as parquet location '/warehouse/gmall/dwd/dwd_order_info/' as select * from ods_order_info where dt='2021-01-26';
+drop table if exists dwd_order_detail; create table dwd_order_detail stored as parquet location '/warehouse/gmall/dwd/dwd_order_detail/' as select * from ods_order_detail where dt='2021-01-26';
+drop table if exists dwd_payment_info; create table dwd_payment_info stored as parquet location '/warehouse/gmall/dwd/dwd_payment_info/' as select * from ods_payment_info where dt='2021-01-26';
+drop table if exists dwd_cart_info; create table dwd_cart_info stored as parquet location '/warehouse/gmall/dwd/dwd_cart_info/' as select * from ods_cart_info where dt='2021-01-26';
+drop table if exists dwd_comment_info; create table dwd_comment_info stored as parquet location '/warehouse/gmall/dwd/dwd_comment_info/' as select * from ods_comment_info where dt='2021-01-26';
+drop table if exists dwd_coupon_use; create table dwd_coupon_use stored as parquet location '/warehouse/gmall/dwd/dwd_coupon_use/' as select * from ods_coupon_use where dt='2021-01-26';
+drop table if exists dwd_favor_info; create table dwd_favor_info stored as parquet location '/warehouse/gmall/dwd/dwd_favor_info/' as select * from ods_favor_info where dt='2021-01-26';
+drop table if exists dwd_order_refund_info; create table dwd_order_refund_info stored as parquet location '/warehouse/gmall/dwd/dwd_order_refund_info/' as select * from ods_order_refund_info where dt='2021-01-26';
+drop table if exists dwd_order_status_log; create table dwd_order_status_log stored as parquet location '/warehouse/gmall/dwd/dwd_order_status_log/' as select * from ods_order_status_log where dt='2021-01-26';
+
+show tables like 'dwd_*';
+select id, total_amount, order_status, user_id, create_time from dwd_order_info limit 5;
+select count(*) as order_cnt from dwd_order_info;
+select id, order_id, sku_id, sku_num, order_price from dwd_order_detail limit 5;
+select count(*) as detail_cnt from dwd_order_detail;
+select id, out_trade_no, order_id, user_id, total_amount from dwd_payment_info limit 5;
+select id, user_id, sku_id, sku_num, create_time from dwd_cart_info limit 5;
+select id, user_id, sku_id, spu_id, order_id, create_time from dwd_comment_info limit 5;
+select id, login_name, nick_name, user_level from dwd_user_info limit 5;
