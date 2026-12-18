@@ -1,0 +1,16 @@
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+sns.set_theme(style='ticks', palette='pastel')
+try:
+    tips = sns.load_dataset('tips')
+except Exception as e:
+    tips = pd.read_csv('https://cdn.jsdelivr.net/gh/mwaskom/seaborn-data@master/tips.csv')
+plt.figure(figsize=(7,5))
+sns.boxplot(x='day', y='total_bill', hue='smoker', data=tips, palette={'Yes':'m','No':'g'})
+sns.despine()
+plt.savefig('fig8.png', dpi=120, bbox_inches='tight')
+print(tips.groupby(['day','smoker'])['total_bill'].describe())
+print('SAVED fig8.png')
