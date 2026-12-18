@@ -1,0 +1,536 @@
+#!/bin/bash
+export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
+export HADOOP_HOME=/opt/hadoop
+export HIVE_HOME=/opt/hive
+export PATH=$PATH:$JAVA_HOME/bin:$HADOOP_HOME/bin:$HADOOP_HOME/sbin:$HIVE_HOME/bin
+cd ~
+cat > k7.sql <<'EOF_K7SQL'
+use gmall;
+
+set mapreduce.framework.name=local;
+
+set hive.exec.mode.local.auto=true;
+
+drop table if exists dwd_fact_payment_info;
+create external table dwd_fact_payment_info (
+    `id` string COMMENT 'id',
+    `out_trade_no` string COMMENT '对外业务编号',
+    `order_id` string COMMENT '订单编号',
+    `user_id` string COMMENT '用户编号',
+    `alipay_trade_no` string COMMENT '支付宝交易流水编号',
+    `payment_amount`    decimal(16,2) COMMENT '支付金额',
+    `subject`         string COMMENT '交易内容',
+    `payment_type` string COMMENT '支付类型',
+    `payment_time` string COMMENT '支付时间',
+    `province_id` string COMMENT '省份ID'
+) COMMENT '支付事实表表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_payment_info/';
+
+drop table if exists dwd_fact_order_refund_info;
+create external table dwd_fact_order_refund_info(
+    `id` string COMMENT '编号',
+    `user_id` string COMMENT '用户ID',
+    `order_id` string COMMENT '订单ID',
+    `sku_id` string COMMENT '商品ID',
+    `refund_type` string COMMENT '退款类型',
+    `refund_num` bigint COMMENT '退款件数',
+    `refund_amount` decimal(16,2) COMMENT '退款金额',
+    `refund_reason_type` string COMMENT '退款原因类型',
+    `create_time` string COMMENT '退款时间'
+) COMMENT '退款事实表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_order_refund_info/';
+
+drop table if exists dwd_fact_comment_info;
+create external table dwd_fact_comment_info(
+    `id` string COMMENT '编号',
+    `user_id` string COMMENT '用户ID',
+    `sku_id` string COMMENT '商品sku',
+    `spu_id` string COMMENT '商品spu',
+    `order_id` string COMMENT '订单ID',
+    `appraise` string COMMENT '评价',
+    `create_time` string COMMENT '评价时间'
+) COMMENT '评价事实表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_comment_info/';
+
+drop table if exists dwd_fact_order_detail;
+create external table dwd_fact_order_detail (
+    `id` string COMMENT '订单编号',
+    `order_id` string COMMENT '订单号',
+    `user_id` string COMMENT '用户id',
+    `sku_id` string COMMENT 'sku商品id',
+    `sku_name` string COMMENT '商品名称',
+    `order_price` decimal(16,2) COMMENT '商品价格',
+    `sku_num` bigint COMMENT '商品数量',
+    `create_time` string COMMENT '创建时间',
+    `province_id` string COMMENT '省份ID',
+    `source_type` string COMMENT '来源类型',
+    `source_id` string COMMENT '来源编号',
+    `original_amount_d` decimal(20,2) COMMENT '原始价格分摊',
+    `final_amount_d` decimal(20,2) COMMENT '购买价格分摊',
+    `feight_fee_d` decimal(20,2) COMMENT '分摊运费',
+    `benefit_reduce_amount_d` decimal(20,2) COMMENT '分摊优惠'
+) COMMENT '订单明细事实表表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_order_detail/';
+
+drop table if exists dwd_fact_cart_info;
+create external table dwd_fact_cart_info(
+    `id` string COMMENT '编号',
+    `user_id` string  COMMENT '用户id',
+    `sku_id` string  COMMENT 'skuid',
+    `cart_price` string  COMMENT '放入购物车时价格',
+    `sku_num` string  COMMENT '数量',
+    `sku_name` string  COMMENT 'sku名称 (冗余)',
+    `create_time` string  COMMENT '创建时间',
+    `operate_time` string COMMENT '修改时间',
+    `is_ordered` string COMMENT '是否已经下单。1为已下单;0为未下单',
+    `order_time` string  COMMENT '下单时间',
+    `source_type` string COMMENT '来源类型',
+    `srouce_id` string COMMENT '来源编号'
+) COMMENT '加购事实表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_cart_info/';
+
+drop table if exists dwd_fact_favor_info;
+create external table dwd_fact_favor_info(
+    `id` string COMMENT '编号',
+    `user_id` string  COMMENT '用户id',
+    `sku_id` string  COMMENT 'skuid',
+    `spu_id` string  COMMENT 'spuid',
+    `is_cancel` string  COMMENT '是否取消',
+    `create_time` string  COMMENT '收藏时间',
+    `cancel_time` string  COMMENT '取消时间'
+) COMMENT '收藏事实表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_favor_info/';
+
+drop table if exists dwd_fact_coupon_use;
+create external table dwd_fact_coupon_use(
+    `id` string COMMENT '编号',
+    `coupon_id` string  COMMENT '优惠券ID',
+    `user_id` string  COMMENT 'userid',
+    `order_id` string  COMMENT '订单id',
+    `coupon_status` string  COMMENT '优惠券状态',
+    `get_time` string  COMMENT '领取时间',
+    `using_time` string  COMMENT '使用时间(下单)',
+    `used_time` string  COMMENT '使用时间(支付)'
+) COMMENT '优惠券领用事实表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_coupon_use/';
+
+drop table if exists dwd_fact_order_info;
+create external table dwd_fact_order_info (
+    `id` string COMMENT '订单编号',
+    `order_status` string COMMENT '订单状态',
+    `user_id` string COMMENT '用户id',
+    `out_trade_no` string COMMENT '支付流水号',
+    `create_time` string COMMENT '创建时间(未支付状态)',
+    `payment_time` string COMMENT '支付时间(已支付状态)',
+    `cancel_time` string COMMENT '取消时间(已取消状态)',
+    `finish_time` string COMMENT '完成时间(已完成状态)',
+    `refund_time` string COMMENT '退款时间(退款中状态)',
+    `refund_finish_time` string COMMENT '退款完成时间(退款完成状态)',
+    `province_id` string COMMENT '省份ID',
+    `activity_id` string COMMENT '活动ID',
+    `original_total_amount` decimal(16,2) COMMENT '原价金额',
+    `benefit_reduce_amount` decimal(16,2) COMMENT '优惠金额',
+    `feight_fee` decimal(16,2) COMMENT '运费',
+    `final_total_amount` decimal(16,2) COMMENT '订单金额'
+) COMMENT '订单事实表'
+PARTITIONED BY (`dt` string)
+stored as parquet
+location '/warehouse/gmall/dwd/dwd_fact_order_info/';
+
+show tables like 'dwd_fact_*';
+
+select 'dwd_fact_payment_info' as tbl, count(*) as cnt from dwd_fact_payment_info where dt='2021-01-25';
+
+select 'dwd_fact_order_refund_info' as tbl, count(*) as cnt from dwd_fact_order_refund_info where dt='2021-01-25';
+
+select 'dwd_fact_comment_info' as tbl, count(*) as cnt from dwd_fact_comment_info where dt='2021-01-25';
+
+select 'dwd_fact_order_detail' as tbl, count(*) as cnt from dwd_fact_order_detail where dt='2021-01-25';
+
+select 'dwd_fact_cart_info' as tbl, count(*) as cnt from dwd_fact_cart_info where dt='2021-01-25';
+
+select 'dwd_fact_favor_info' as tbl, count(*) as cnt from dwd_fact_favor_info where dt='2021-01-25';
+
+select 'dwd_fact_coupon_use' as tbl, count(*) as cnt from dwd_fact_coupon_use where dt='2021-01-25';
+
+select 'dwd_fact_order_info' as tbl, count(*) as cnt from dwd_fact_order_info where dt='2021-01-25';
+EOF_K7SQL
+cat > k7v.sql <<'EOF_K7V'
+use gmall;
+
+set mapreduce.framework.name=local;
+
+set hive.exec.mode.local.auto=true;
+
+show tables like 'dwd_fact_*';
+
+select 'dwd_fact_payment_info' as tbl, count(*) as cnt from dwd_fact_payment_info where dt='2021-01-25';
+
+select 'dwd_fact_order_refund_info' as tbl, count(*) as cnt from dwd_fact_order_refund_info where dt='2021-01-25';
+
+select 'dwd_fact_comment_info' as tbl, count(*) as cnt from dwd_fact_comment_info where dt='2021-01-25';
+
+select 'dwd_fact_order_detail' as tbl, count(*) as cnt from dwd_fact_order_detail where dt='2021-01-25';
+
+select 'dwd_fact_cart_info' as tbl, count(*) as cnt from dwd_fact_cart_info where dt='2021-01-25';
+
+select 'dwd_fact_favor_info' as tbl, count(*) as cnt from dwd_fact_favor_info where dt='2021-01-25';
+
+select 'dwd_fact_coupon_use' as tbl, count(*) as cnt from dwd_fact_coupon_use where dt='2021-01-25';
+
+select 'dwd_fact_order_info' as tbl, count(*) as cnt from dwd_fact_order_info where dt='2021-01-25';
+
+select * from dwd_fact_payment_info where dt='2021-01-25' limit 2;
+
+select * from dwd_fact_order_detail where dt='2021-01-25' limit 2;
+
+select * from dwd_fact_order_info where dt='2021-01-25' limit 2;
+
+select * from dwd_fact_coupon_use where dt='2021-01-25' limit 2;
+EOF_K7V
+cat > ods2.sh <<'EOF_ODS'
+#!/bin/bash
+
+APP=gmall
+hive=/opt/hive/bin/hive
+
+# 如果是输入的日期按照取输入日期；如果没输入日期取当前时间的前一天
+if [ -n "$2" ] ;then
+    do_date=$2
+else 
+    do_date=`date -d "-1 day" +%F`
+fi
+
+sql1="
+set hive.exec.dynamic.partition.mode=nonstrict;
+set mapreduce.framework.name=local;
+set hive.exec.mode.local.auto=true;
+SET hive.input.format=org.apache.hadoop.hive.ql.io.HiveInputFormat;
+
+insert overwrite table ${APP}.dwd_fact_order_detail partition(dt='$do_date')
+select
+    id,
+    order_id,
+    user_id,
+    sku_id,
+    sku_num,
+    order_price,
+    sku_num,
+    create_time,
+    province_id,
+    source_type,
+    source_id,
+    original_amount_d,
+    if(rn=1,final_total_amount-(sum_div_final_amount-final_amount_d),final_amount_d),
+    if(rn=1,feight_fee-(sum_div_feight_fee-feight_fee_d),feight_fee_d),
+    if(rn=1,benefit_reduce_amount-(sum_div_benefit_reduce_amount-benefit_reduce_amount_d),benefit_reduce_amount_d)
+from
+(
+    select
+        od.id,
+        od.order_id,
+        od.user_id,
+        od.sku_id,
+        od.sku_name,
+        od.order_price,
+        od.sku_num,
+        od.create_time,
+        oi.province_id,
+        od.source_type,
+        od.source_id,
+        round(od.order_price*od.sku_num,2) original_amount_d,
+        round(od.order_price*od.sku_num/oi.original_total_amount*oi.final_total_amount,2) final_amount_d,
+        round(od.order_price*od.sku_num/oi.original_total_amount*oi.feight_fee,2) feight_fee_d,
+        round(od.order_price*od.sku_num/oi.original_total_amount*oi.benefit_reduce_amount,2) benefit_reduce_amount_d,
+        row_number() over(partition by od.order_id order by od.id desc) rn,
+        oi.final_total_amount,
+        oi.feight_fee,
+        oi.benefit_reduce_amount,
+        sum(round(od.order_price*od.sku_num/oi.original_total_amount*oi.final_total_amount,2)) over(partition by od.order_id) sum_div_final_amount,
+        sum(round(od.order_price*od.sku_num/oi.original_total_amount*oi.feight_fee,2)) over(partition by od.order_id) sum_div_feight_fee,
+        sum(round(od.order_price*od.sku_num/oi.original_total_amount*oi.benefit_reduce_amount,2)) over(partition by od.order_id) sum_div_benefit_reduce_amount
+    from 
+    (
+        select * from ${APP}.ods_order_detail where dt='$do_date'
+    ) od
+    join 
+    (
+        select * from ${APP}.ods_order_info where dt='$do_date'
+    ) oi
+    on od.order_id=oi.id
+)t1;
+
+insert overwrite table ${APP}.dwd_fact_payment_info partition(dt='$do_date')
+select
+    pi.id,
+    pi.out_trade_no,
+    pi.order_id,
+    pi.user_id,
+    pi.alipay_trade_no,
+    pi.total_amount,
+    pi.subject,
+    pi.payment_type,
+    pi.payment_time,          
+    oi.province_id
+from
+(
+    select * from ${APP}.ods_payment_info where dt='$do_date'
+)pi
+join
+(
+    select id, province_id from ${APP}.ods_order_info where dt='$do_date'
+)oi
+on pi.order_id = oi.id;
+
+
+insert overwrite table ${APP}.dwd_fact_order_refund_info partition(dt='$do_date')
+select
+    id,
+    user_id,
+    order_id,
+    sku_id,
+    refund_type,
+    refund_num,
+    refund_amount,
+    refund_reason_type,
+    create_time
+from ${APP}.ods_order_refund_info
+where dt='$do_date';
+
+
+insert overwrite table ${APP}.dwd_fact_comment_info partition(dt='$do_date')
+select
+    id,
+    user_id,
+    sku_id,
+    spu_id,
+    order_id,
+    appraise,
+    create_time
+from ${APP}.ods_comment_info
+where dt='$do_date';
+
+
+insert overwrite table ${APP}.dwd_fact_cart_info partition(dt='$do_date')
+select
+    id,
+    user_id,
+    sku_id,
+    cart_price,
+    sku_num,
+    sku_name,
+    create_time,
+    operate_time,
+    is_ordered,
+    order_time,
+    source_type,
+    source_id
+from ${APP}.ods_cart_info
+where dt='$do_date';
+
+
+insert overwrite table ${APP}.dwd_fact_favor_info partition(dt='$do_date')
+select
+    id,
+    user_id,
+    sku_id,
+    spu_id,
+    is_cancel,
+    create_time,
+    cancel_time
+from ${APP}.ods_favor_info
+where dt='$do_date';
+
+
+ 
+insert overwrite table ${APP}.dwd_fact_coupon_use partition(dt)
+select
+    if(new.id is null,old.id,new.id),
+    if(new.coupon_id is null,old.coupon_id,new.coupon_id),
+    if(new.user_id is null,old.user_id,new.user_id),
+    if(new.order_id is null,old.order_id,new.order_id),
+    if(new.coupon_status is null,old.coupon_status,new.coupon_status),
+    if(new.get_time is null,old.get_time,new.get_time),
+    if(new.using_time is null,old.using_time,new.using_time),
+    if(new.used_time is null,old.used_time,new.used_time),
+    date_format(if(new.get_time is null,old.get_time,new.get_time),'yyyy-MM-dd')
+from
+(
+    select
+        id,
+        coupon_id,
+        user_id,
+        order_id,
+        coupon_status,
+        get_time,
+        using_time,
+        used_time
+    from ${APP}.dwd_fact_coupon_use
+    where dt in
+    (
+        select
+            date_format(get_time,'yyyy-MM-dd')
+        from ${APP}.ods_coupon_use
+        where dt='$do_date'
+    )
+)old
+full outer join
+(
+    select
+        id,
+        coupon_id,
+        user_id,
+        order_id,
+        coupon_status,
+        get_time,
+        using_time,
+        used_time
+    from ${APP}.ods_coupon_use
+    where dt='$do_date'
+)new
+on old.id=new.id;
+
+
+insert overwrite table ${APP}.dwd_fact_order_info partition(dt)
+select
+    if(new.id is null,old.id,new.id),
+    if(new.order_status is null,old.order_status,new.order_status),
+    if(new.user_id is null,old.user_id,new.user_id),
+    if(new.out_trade_no is null,old.out_trade_no,new.out_trade_no),
+    if(new.tms['1001'] is null,old.create_time,new.tms['1001']),--1001对应未支付状态
+    if(new.tms['1002'] is null,old.payment_time,new.tms['1002']),
+    if(new.tms['1003'] is null,old.cancel_time,new.tms['1003']),
+    if(new.tms['1004'] is null,old.finish_time,new.tms['1004']),
+    if(new.tms['1005'] is null,old.refund_time,new.tms['1005']),
+    if(new.tms['1006'] is null,old.refund_finish_time,new.tms['1006']),
+    if(new.province_id is null,old.province_id,new.province_id),
+    if(new.activity_id is null,old.activity_id,new.activity_id),
+    if(new.original_total_amount is null,old.original_total_amount,new.original_total_amount),
+    if(new.benefit_reduce_amount is null,old.benefit_reduce_amount,new.benefit_reduce_amount),
+    if(new.feight_fee is null,old.feight_fee,new.feight_fee),
+    if(new.final_total_amount is null,old.final_total_amount,new.final_total_amount),
+    date_format(if(new.tms['1001'] is null,old.create_time,new.tms['1001']),'yyyy-MM-dd')
+from
+(
+    select
+        id,
+        order_status,
+        user_id,
+        out_trade_no,
+        create_time,
+        payment_time,
+        cancel_time,
+        finish_time,
+        refund_time,
+        refund_finish_time,
+        province_id,
+        activity_id,
+        original_total_amount,
+        benefit_reduce_amount,
+        feight_fee,
+        final_total_amount
+    from ${APP}.dwd_fact_order_info
+    where dt
+    in
+    (
+        select
+          date_format(create_time,'yyyy-MM-dd')
+        from ${APP}.ods_order_info
+        where dt='$do_date'
+    )
+)old
+full outer join
+(
+    select
+        info.id,
+        info.order_status,
+        info.user_id,
+        info.out_trade_no,
+        info.province_id,
+        act.activity_id,
+        log.tms,
+        info.original_total_amount,
+        info.benefit_reduce_amount,
+        info.feight_fee,
+        info.final_total_amount
+    from
+    (
+        select
+            order_id,
+            str_to_map(concat_ws(',',collect_set(concat(order_status,'=',operate_time))),',','=') tms
+        from ${APP}.ods_order_status_log
+        where dt='$do_date'
+        group by order_id
+    )log
+    join
+    (
+        select * from ${APP}.ods_order_info where dt='$do_date'
+    )info
+    on log.order_id=info.id
+    left join
+    (
+        select * from ${APP}.ods_activity_order where dt='$do_date'
+    )act
+    on log.order_id=act.order_id
+)new
+on old.id=new.id;
+"
+
+case $1 in
+"first"){
+    $hive -e "$sql1"
+};;
+"all"){
+    $hive -e "$sql1"
+};;
+esac
+EOF_ODS
+sed -i 's/\r$//' ods2.sh k7.sql k7v.sql
+chmod +x ods2.sh
+echo "===== 1 start hadoop ====="
+hadoop namenode -format -force >/dev/null 2>&1
+start-all.sh >/dev/null 2>&1
+sleep 20
+jps
+echo "===== 2 hiverc + metastore init ====="
+cat > ~/.hiverc <<'HIVERCEOF'
+use gmall;
+SET mapreduce.reduce.memory.mb=2048;
+SET mapreduce.map.memory.mb=2048;
+set hive.exec.mode.local.auto=true;
+HIVERCEOF
+mv ~/.hiverc ~/.hiverc.bak
+schematool -dbType mysql -initSchema >/tmp/schema.log 2>&1
+hive -e "create database if not exists gmall;"
+mv ~/.hiverc.bak ~/.hiverc
+echo "===== 3 download and upload ods ====="
+wget -q http://10.90.3.2/LMS/Project/shucang/ods.zip
+unzip -o -q ods.zip
+hdfs dfs -rm -r -f /tmp/export_db_export >/dev/null 2>&1
+hdfs dfs -mkdir -p /tmp/export_db_export
+for d in ~/export_db_export/*; do hdfs dfs -put -f "$d" /tmp/export_db_export/ ; done
+hive -f ~/import.hql >/tmp/import.log 2>&1
+echo "===== 4 create dwd tables ====="
+hive -f k7.sql >/tmp/k7_ddl.log 2>&1
+echo "===== 5 run ods_to_dwd_db.sh ====="
+./ods2.sh first 2021-01-25 >/tmp/k7_out.txt 2>&1
+echo "K7DONE rc=$?"
+echo "===== 6 verify ====="
+hive -f k7v.sql >/tmp/k7_ver.txt 2>&1
+echo "K7VER rc=$?"
+grep -E "dwd_fact|Time taken" /tmp/k7_ver.txt | head -20
+echo ALLDONE7
